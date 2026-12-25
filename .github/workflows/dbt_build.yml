@@ -1,0 +1,78 @@
+name: dbt build and docs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "30 2 * * 1"   # every Monday 02:30 UTC (08:00 IST)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: dbt-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build models, run tests, generate docs
+    runs-on: ubuntu-latest
+    env:
+      DBT_PROFILES_DIR: ${{ github.workspace }}
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dbt
+        run: pip install -r requirements.txt
+
+      - name: Download raw data (checksum-verified)
+        run: python scripts/get_data.py
+
+      - name: dbt debug
+        run: dbt debug
+
+      - name: dbt build (seed, run, test)
+        run: dbt build
+
+      - name: Export marts to CSV
+        run: python scripts/export_marts.py
+
+      - name: Generate docs site
+        run: |
+          dbt docs generate --static
+          mkdir -p site
+          cp target/static_index.html site/index.html
+
+      - name: Upload mart CSVs
+        uses: actions/upload-artifact@v4
+        with:
+          name: marts
+          path: results/
+
+      - name: Upload docs for GitHub Pages
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy-docs:
+    name: Publish docs to GitHub Pages
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

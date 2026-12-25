@@ -1,0 +1,15 @@
+version: 2
+seeds:
+  - name: brazil_state_regions
+    description: "The 27 Brazilian states (26 states plus the Federal District) and the 5 official regions. Used to roll customers and sellers up to region."
+    config:
+      column_types: {state_code: varchar, state_name: varchar, region: varchar}
+    columns:
+      - name: state_code
+        description: "Two-letter state code, as used in the Olist data."
+        data_tests: [unique, not_null]
+      - name: region
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['North', 'Northeast', 'Central-West', 'Southeast', 'South']

@@ -1,0 +1,61 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: >
+      One row per order. `order_value` = item prices + freight, in BRL. `is_valid_order` is false for canceled and unavailable orders,
+      which most metrics leave out. `customer_order_number` counts a person's valid orders in time order (1 = first order).
+    columns:
+      - name: order_id
+        description: "Order ID from Olist."
+        data_tests: [unique, not_null]
+      - name: customer_unique_id
+        description: "The real person behind the order (stable across orders)."
+        data_tests:
+          - not_null
+      - name: order_value
+        description: "Item prices plus freight, BRL."
+        data_tests:
+          - is_positive: {arguments: {allow_zero: true}}
+      - name: review_score
+        description: "1 to 5 stars; null if no review."
+      - name: is_late
+        description: "Delivered after the estimated date shown at checkout. Null if not delivered."
+
+  - name: fct_order_items
+    description: "One row per order item, with the order's date, customer and validity flag."
+    columns:
+      - name: order_item_key
+        data_tests: [unique, not_null]
+      - name: product_id
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_products'), field: product_id}}
+      - name: seller_id
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_sellers'), field: seller_id}}
+
+  - name: dim_customers
+    description: "One row per real customer (customer_unique_id) with valid orders: location, first and last order, order count and lifetime value."
+    columns:
+      - name: customer_unique_id
+        data_tests: [unique, not_null]
+      - name: order_count
+        data_tests: [not_null, is_positive]
+
+  - name: dim_products
+    description: "Product catalogue with English category names."
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+
+  - name: dim_sellers
+    description: "Sellers with state and region."
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]
+
+  - name: dim_date
+    description: "Calendar table from Sep 2016 to Oct 2018."
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]

@@ -1,0 +1,9 @@
+segment,customers,pct_customers,avg_recency_days,avg_orders,avg_lifetime_value,total_value
+New high spenders,14647,15.4,94.0,1.0,303.07,4439081.71
+Big spenders at risk,13992,14.7,397.0,1.0,309.07,4324462.39
+Cooling down,18388,19.4,222.0,1.0,152.02,2795313.31
+Lost,22968,24.2,398.0,1.0,72.74,1670717.37
+New customers,22107,23.3,92.0,1.0,73.09,1615693.75
+Champions,1013,1.1,91.0,2.19,371.72,376551.44
+Lapsed repeat buyers,1036,1.1,385.0,2.08,295.49,306123.93
+Loyal,839,0.9,184.0,2.07,247.42,207583.13

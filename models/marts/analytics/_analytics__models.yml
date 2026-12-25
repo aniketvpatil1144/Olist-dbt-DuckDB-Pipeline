@@ -1,0 +1,76 @@
+version: 2
+
+models:
+  - name: mart_monthly_kpis
+    description: "Orders, customers, new customers, GMV, AOV, late-delivery rate and review score by month, with month-on-month and year-on-year growth."
+    columns:
+      - name: purchase_month
+        data_tests: [unique, not_null]
+      - name: late_delivery_rate
+        data_tests:
+          - value_between: {arguments: {min_value: 0, max_value: 1}}
+
+  - name: mart_delivery_performance
+    description: "Delivery days (average and 90th percentile), late rate and review score for on-time vs late orders, by customer state."
+    columns:
+      - name: customer_state
+        data_tests: [unique, not_null]
+
+  - name: mart_seller_scorecard
+    description: "Seller size, late rate and reviews, with a tier: Star, Core, At risk, or New / small (under 10 orders)."
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]
+      - name: seller_tier
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Star', 'Core', 'At risk', 'New / small']
+
+  - name: mart_category_performance
+    description: "Revenue by category with share, cumulative share (Pareto) and rank."
+    columns:
+      - name: category
+        data_tests: [unique, not_null]
+
+  - name: mart_customer_rfm
+    description: >
+      RFM scores and a named segment for every customer who ordered on or before the cut-off date.
+      R and M are quintiles (5 = best); F is 1, 2 or 3+ orders because almost everyone orders once.
+    columns:
+      - name: customer_unique_id
+        data_tests: [unique, not_null]
+      - name: segment
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Champions', 'Loyal', 'Lapsed repeat buyers', 'New high spenders', 'New customers', 'Cooling down', 'Big spenders at risk', 'Lost']
+
+exposures:
+  - name: leadership_kpi_dashboard
+    label: Leadership KPI dashboard
+    type: dashboard
+    maturity: medium
+    url: https://github.com/aniketvpatil1144/Olist-Ecommerce-SQL-Case-Study
+    description: "Monthly growth, delivery and review KPIs for the leadership review."
+    depends_on:
+      - ref('mart_monthly_kpis')
+      - ref('mart_delivery_performance')
+      - ref('mart_category_performance')
+    owner:
+      name: Aniket Patil
+      email: aniketvpatil1144@gmail.com
+
+  - name: customer_segmentation_analysis
+    label: Customer segmentation and repeat-purchase model
+    type: analysis
+    maturity: medium
+    url: https://github.com/aniketvpatil1144/Olist-Customer-Segmentation-RFM
+    description: "RFM segments and a model of who buys a second time."
+    depends_on:
+      - ref('mart_customer_rfm')
+      - ref('fct_orders')
+    owner:
+      name: Aniket Patil
+      email: aniketvpatil1144@gmail.com

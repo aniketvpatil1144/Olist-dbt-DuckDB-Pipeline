@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: int_order_items_enriched
+    description: "Order items with product category and seller state and region."
+    columns:
+      - name: order_item_key
+        data_tests: [unique, not_null]
+      - name: category
+        data_tests: [not_null]
+
+  - name: int_order_payments_summarised
+    description: "Payments rolled up to one row per order."
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: int_orders_enriched
+    description: >
+      One row per order with the customer, basket, payment, delivery and review joined on.
+      `order_value` is item price plus freight. `is_late` compares the delivery date with the date promised at checkout.
+    data_tests:
+      - row_count_between: {arguments: {min_rows: 99000, max_rows: 101000}}
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_unique_id
+        data_tests: [not_null]
+      - name: customer_region
+        data_tests: [not_null]

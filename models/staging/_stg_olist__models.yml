@@ -1,0 +1,94 @@
+version: 2
+
+models:
+  - name: stg_olist__orders
+    description: "Orders with typed timestamps. One row per order."
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('stg_olist__customers'), field: customer_id}}
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['delivered', 'shipped', 'canceled', 'unavailable', 'invoiced', 'processing', 'created', 'approved']
+      - name: purchased_at
+        data_tests: [not_null]
+
+  - name: stg_olist__customers
+    description: "One row per customer_id. Use customer_unique_id to count real people."
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: customer_unique_id
+        data_tests: [not_null]
+      - name: state_code
+        data_tests:
+          - relationships: {arguments: {to: ref('brazil_state_regions'), field: state_code}}
+
+  - name: stg_olist__order_items
+    description: "One row per item in an order, with price and freight in BRL."
+    columns:
+      - name: order_item_key
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_olist__orders'), field: order_id}}
+      - name: product_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_olist__products'), field: product_id}}
+      - name: seller_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_olist__sellers'), field: seller_id}}
+      - name: item_price
+        data_tests: [not_null, is_positive]
+      - name: freight_value
+        data_tests:
+          - is_positive: {arguments: {allow_zero: true}}
+
+  - name: stg_olist__payments
+    description: "One row per payment part. Zero-value 'not_defined' rows are removed."
+    columns:
+      - name: payment_key
+        data_tests: [unique, not_null]
+      - name: payment_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['credit_card', 'boleto', 'voucher', 'debit_card']
+      - name: payment_value
+        data_tests:
+          - is_positive: {arguments: {allow_zero: true}}
+
+  - name: stg_olist__reviews
+    description: "The latest review for each order. One row per order."
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships: {arguments: {to: ref('stg_olist__orders'), field: order_id}}
+      - name: review_score
+        data_tests:
+          - not_null
+          - value_between: {arguments: {min_value: 1, max_value: 5}}
+
+  - name: stg_olist__products
+    description: "Products with English category names. Missing categories become 'unknown'."
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+      - name: category
+        data_tests: [not_null]
+
+  - name: stg_olist__sellers
+    description: "One row per seller."
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]
+      - name: state_code
+        data_tests:
+          - relationships: {arguments: {to: ref('brazil_state_regions'), field: state_code}}
